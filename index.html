@@ -754,21 +754,30 @@
 
                 // 7. Tính giàn pin mặt trời & chuỗi MPPT
                 const reqPvKwp = elecKw * pvFactor;
-                const panelCount = Math.max(1, Math.ceil((reqPvKwp * 1000) / panelWp));
-                const totalKwp = (panelCount * panelWp) / 1000;
+                const minPanelCount = Math.max(1, Math.ceil((reqPvKwp * 1000) / panelWp));
 
                 // Tính cấu hình chuỗi nối tiếp (Series)
                 const maxPanelsInSeries = Math.max(1, Math.floor(invVmax / (panelVoc * 1.08)));
                 let strings = 1;
-                let panelsPerString = panelCount;
+                let panelsPerString = minPanelCount;
 
-                if (panelCount > maxPanelsInSeries) {
-                    strings = Math.ceil(panelCount / maxPanelsInSeries);
-                    panelsPerString = Math.ceil(panelCount / strings);
+                if (minPanelCount > maxPanelsInSeries) {
+                    strings = Math.ceil(minPanelCount / maxPanelsInSeries);
+                    panelsPerString = Math.ceil(minPanelCount / strings);
                 }
 
+                const panelCount = strings * panelsPerString;
+                const totalKwp = (panelCount * panelWp) / 1000;
                 const vmpString = panelsPerString * panelVmp;
                 const vocCold = panelsPerString * panelVoc * 1.08;
+                const vmpMin = is3Phase ? 350 : 200;
+
+                // Đồng bộ nhãn cỡ dây theo 1 pha (2x) hoặc 3 pha (3x)
+                const cablePrefix = is3Phase ? '3x' : '2x';
+                const cableSelect = document.getElementById('cableSize');
+                Array.from(cableSelect.options).forEach(opt => {
+                    opt.textContent = `Dây ${cablePrefix}${opt.value} mm²`;
+                });
 
                 // =====================================================
                 // CẬP NHẬT GIAO DIỆN KẾT QUẢ TẦNG 1 (THÂN THIỆN NÔNG DÂN)
@@ -777,7 +786,7 @@
                 document.getElementById('resPumpStdHp').textContent = `${stdPump.hp} HP`;
                 document.getElementById('resPumpStdKw').textContent = `${stdPump.kw}`;
                 document.getElementById('resPumpFlowSummary').textContent =
-                    `Lưu lượng ước tính: ~${estimatedFlow.toFixed(1)} khối/giờ ở độ sâu thực tế ${totalHead.toFixed(0)}m`;
+                    `Lưu lượng ước tính: ~${estimatedFlow.toFixed(1)} khối/giờ ở tổng cột áp ${totalHead.toFixed(0)}m`;
                 document.getElementById('resPumpExactHp').textContent = exactPumpHp.toFixed(2);
                 document.getElementById('resPumpExactKw').textContent = exactPumpKw.toFixed(2);
 
@@ -796,7 +805,6 @@
 
                 // Dây điện thả giếng (Huy hiệu Xanh / Vàng / Đỏ)
                 document.getElementById('resCableLenLbl').textContent = cableLength;
-                const cablePrefix = is3Phase ? '3x' : '2x';
                 document.getElementById('resRecommendedCable').textContent = `Dây đồng ${cablePrefix}${bestCable} mm²`;
 
                 const statusCard = document.getElementById('cableStatusCard');
@@ -845,9 +853,12 @@
                 if (vocCold > invVmax) {
                     mpptAlert.className = 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
                     mpptAlert.textContent = `Cảnh báo kỹ thuật: Điện áp hở mạch mùa lạnh (${vocCold.toFixed(1)}V) vượt quá Vmax (${invVmax}V) của biến tần. Cần chia thành nhiều chuỗi song song.`;
+                } else if (vmpString < vmpMin) {
+                    mpptAlert.className = 'p-3.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+                    mpptAlert.textContent = `Lưu ý MPPT: Điện áp làm việc Vmp chuỗi (${vmpString.toFixed(1)}V) thấp hơn ngưỡng khởi động tối ưu (~${vmpMin}V cho biến tần ${is3Phase ? '3 pha 380V' : '1 pha 220V'}). Cần tăng số tấm nối tiếp hoặc kiểm tra dải điện áp MPPT của biến tần.`;
                 } else {
                     mpptAlert.className = 'p-3.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-                    mpptAlert.textContent = `Đấu nối ${strings} chuỗi × ${panelsPerString} tấm: Điện áp làm việc Vmp = ${vmpString.toFixed(1)}V, điện áp hở mạch trời lạnh Voc(+8%) = ${vocCold.toFixed(1)}V (an toàn dưới ngưỡng ${invVmax}V).`;
+                    mpptAlert.textContent = `Đấu nối ${strings} chuỗi × ${panelsPerString} tấm: Điện áp làm việc Vmp = ${vmpString.toFixed(1)}V, điện áp hở mạch trời lạnh Voc(+8%) = ${vocCold.toFixed(1)}V (an toàn trong dải ${vmpMin}V–${invVmax}V).`;
                 }
 
                 // =====================================================
@@ -868,20 +879,53 @@
             }
         }
 
+        // Đồng bộ trạng thái nổi bật cho các nút chọn nhanh (lưu lượng & công suất pin)
+        function syncPresetButtons() {
+            const currentFlow = String(getNum('flowRate', 5));
+            document.querySelectorAll('.flow-preset-btn').forEach(btn => {
+                const isActive = btn.dataset.flow === currentFlow;
+                btn.className = isActive
+                    ? 'flow-preset-btn py-2 px-2 rounded-xl border border-farm-300 bg-farm-50 text-left transition cursor-pointer'
+                    : 'flow-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-farm-50 text-left transition cursor-pointer';
+            });
+
+            const currentWp = String(getNum('panelWp', 620));
+            document.querySelectorAll('.wp-preset-btn').forEach(btn => {
+                const isActive = btn.dataset.wp === currentWp;
+                btn.className = isActive
+                    ? 'wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-sun-100 text-sun-800 border border-sun-300 transition cursor-pointer'
+                    : 'wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-sun-100 text-slate-700 border border-slate-200 transition cursor-pointer';
+            });
+        }
+
         // Sự kiện mở/đóng Tầng 2 (Thông số chuyên sâu)
-        document.getElementById('toggleAdvancedBtn').addEventListener('click', () => {
+        document.getElementById('toggleAdvancedBtn').addEventListener('click', (e) => {
             const panel = document.getElementById('advancedPanel');
             const chevron = document.getElementById('advancedChevron');
             const isHidden = panel.classList.toggle('hidden');
             chevron.classList.toggle('rotate-180', !isHidden);
+            e.currentTarget.setAttribute('aria-expanded', String(!isHidden));
         });
 
         // Sự kiện mở/đóng Chi tiết kỹ thuật (Dành cho thợ)
-        document.getElementById('toggleTechDetailBtn').addEventListener('click', () => {
+        document.getElementById('toggleTechDetailBtn').addEventListener('click', (e) => {
             const panel = document.getElementById('techDetailPanel');
             const chevron = document.getElementById('techDetailChevron');
             const isHidden = panel.classList.toggle('hidden');
             chevron.classList.toggle('rotate-180', !isHidden);
+            e.currentTarget.setAttribute('aria-expanded', String(!isHidden));
+        });
+
+        // Tự động điều chỉnh Vmax mặc định khi chuyển giữa 1 pha 220V và 3 pha 380V
+        document.getElementById('voltageSystem').addEventListener('change', (e) => {
+            const invVmaxEl = document.getElementById('invVmax');
+            const curVmax = parseFloat(invVmaxEl.value);
+            if (e.target.value === '220' && curVmax === 800) {
+                invVmaxEl.value = 450;
+            } else if (e.target.value === '380' && curVmax === 450) {
+                invVmaxEl.value = 800;
+            }
+            calculateAll();
         });
 
         // Chuyển Tab chế độ
@@ -892,10 +936,7 @@
         document.querySelectorAll('.flow-preset-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.getElementById('flowRate').value = btn.dataset.flow;
-                document.querySelectorAll('.flow-preset-btn').forEach(b => {
-                    b.className = 'flow-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-farm-50 text-left transition cursor-pointer';
-                });
-                btn.className = 'flow-preset-btn py-2 px-2 rounded-xl border border-farm-300 bg-farm-50 text-left transition cursor-pointer';
+                syncPresetButtons();
                 calculateAll();
             });
         });
@@ -904,10 +945,7 @@
         document.querySelectorAll('.wp-preset-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.getElementById('panelWp').value = btn.dataset.wp;
-                document.querySelectorAll('.wp-preset-btn').forEach(b => {
-                    b.className = 'wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-sun-100 text-slate-700 border border-slate-200 transition cursor-pointer';
-                });
-                btn.className = 'wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-sun-100 text-sun-800 border border-sun-300 transition cursor-pointer';
+                syncPresetButtons();
                 calculateAll();
             });
         });
@@ -918,6 +956,7 @@
                 const el = document.getElementById(key);
                 if (el) el.value = data[key];
             });
+            syncPresetButtons();
             setMode('auto');
             calculateAll();
         }
@@ -934,32 +973,59 @@
             showToast('Đã đặt lại số liệu ban đầu!');
         });
 
-        // Sao chép bảng dự trù vật tư (tương thích iFrame)
-        document.getElementById('btnCopyMaterial').addEventListener('click', () => {
+        // Sao chép bảng dự trù vật tư (ưu tiên Clipboard API, fallback cho iFrame/local)
+        function fallbackCopyText(text) {
             const textarea = document.createElement('textarea');
-            textarea.value = materialReportText;
+            textarea.value = text;
             textarea.setAttribute('readonly', '');
             textarea.style.position = 'absolute';
             textarea.style.left = '-9999px';
             document.body.appendChild(textarea);
             textarea.select();
+            let copied = false;
             try {
-                document.execCommand('copy');
-                showToast('Đã sao chép bảng dự trù vật tư để gửi cho thợ!');
+                copied = document.execCommand('copy');
             } catch (e) {
-                showToast('Không thể sao chép tự động, vui lòng thử lại.');
+                copied = false;
             }
             document.body.removeChild(textarea);
+            return copied;
+        }
+
+        document.getElementById('btnCopyMaterial').addEventListener('click', async () => {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(materialReportText);
+                    showToast('Đã sao chép bảng dự trù vật tư để gửi cho thợ!');
+                    return;
+                } catch (e) {
+                    // Fallback bên dưới
+                }
+            }
+            if (fallbackCopyText(materialReportText)) {
+                showToast('Đã sao chép bảng dự trù vật tư để gửi cho thợ!');
+            } else {
+                showToast('Không thể sao chép tự động, vui lòng thử lại.');
+            }
         });
 
         // Lắng nghe thay đổi mọi ô nhập liệu theo thời gian thực
         document.querySelectorAll('.calc-input').forEach(el => {
-            el.addEventListener('input', calculateAll);
-            el.addEventListener('change', calculateAll);
+            el.addEventListener('input', () => {
+                syncPresetButtons();
+                calculateAll();
+            });
+            el.addEventListener('change', () => {
+                syncPresetButtons();
+                calculateAll();
+            });
         });
 
         // Chạy tính toán ngay khi tải trang
-        window.addEventListener('DOMContentLoaded', calculateAll);
+        window.addEventListener('DOMContentLoaded', () => {
+            syncPresetButtons();
+            calculateAll();
+        });
     </script>
 </body>
 </html>
