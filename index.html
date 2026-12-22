@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tính Toán Hệ Thống Bơm Năng Lượng Mặt Trời</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        farm: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        sun: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4f7f4;
+            color: #1e293b;
+        }
+        /* Thanh cuộn gọn gàng */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        /* Hiệu ứng mở rộng mượt cho Tầng 2 */
+        .accordion-content {
+            transition: all 0.25s ease-in-out;
+        }
+        /* Căn chỉnh số lớn rõ ràng */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+    <!-- HEADER ẤM ÁP: XANH LÁ NÔNG NGHIỆP & VÀNG NẮNG (TỐI ƯU MOBILE) -->
+    <header class="bg-gradient-to-r from-farm-800 via-farm-700 to-sun-600 text-white shadow-md sm:sticky sm:top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 sm:w-11 sm:h-11 bg-sun-400/20 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-sun-300/40 shrink-0 flex items-center justify-center">
+                    <!-- Icon Mặt trời & Giọt nước -->
+                    <svg class="w-5 h-5 sm:w-7 sm:h-7 text-sun-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight truncate sm:whitespace-normal">Tính Bơm Năng Lượng Mặt Trời</h1>
+                    <p class="text-[11px] sm:text-sm text-farm-100 mt-0.5 leading-snug">Dễ hiểu cho bà con <span class="hidden sm:inline">nông dân • Đầy đủ thông số cho thợ lắp đặt</span><span class="sm:hidden">• Chuẩn cho thợ</span></p>
+                </div>
+            </div>
+
+            <!-- Nút mẫu nhanh & Đặt lại (lưới 2 cột cân đối trên mobile) -->
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+                <button id="btnPresetCoffee" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-sun-400 hover:bg-sun-500 active:scale-[0.98] text-slate-900 shadow-sm transition cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span class="sm:hidden">Mẫu 200m</span>
+                    <span class="hidden sm:inline">Ví dụ: Giếng sâu 200m tưới cà phê</span>
+                </button>
+                <button id="btnReset" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white border border-white/25 transition cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Làm lại
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ========================================================= -->
+            <!-- CỘT TRÁI: NHẬP THÔNG TIN (TẦNG 1 ĐƠN GIẢN + TẦNG 2 KỸ THUẬT) -->
+            <!-- ========================================================= -->
+            <div class="lg:col-span-5 space-y-5">
+
+                <!-- CHỌN CHẾ ĐỘ TÍNH (TAB ĐƠN GIẢN) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-farm-200 p-2 grid grid-cols-2 gap-2">
+                    <button id="tabAuto" type="button" class="py-3 px-3 rounded-xl text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-farm-600 text-white shadow-sm">
+                        Tính tự động theo giếng & nước
+                    </button>
+                    <button id="tabExisting" type="button" class="py-3 px-3 rounded-xl text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        Tôi đã có sẵn máy bơm (HP)
+                    </button>
+                </div>
+
+                <!-- TẦNG 1: THÔNG TIN THỰC TẾ DÀNH CHO BÀ CON -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-5 py-4 bg-gradient-to-r from-farm-50 to-sun-50 border-b border-slate-200/80 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-farm-600 text-white flex items-center justify-center text-sm font-extrabold shadow-sm">1</span>
+                            <div>
+                                <h2 class="text-base font-extrabold text-slate-800">Thông tin thực tế tại vườn / giếng</h2>
+                                <p class="text-xs text-slate-500">Chỉ cần điền các số đo thực tế dễ biết</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+
+                        <!-- CHẾ ĐỘ B: CHỌN CÔNG SUẤT BƠM CÓ SẴN (ẨN MẶC ĐỊNH) -->
+                        <div id="existingPumpBox" class="hidden p-4 rounded-2xl bg-sun-50 border-2 border-sun-300 space-y-3">
+                            <label for="existingHpSelect" class="block text-sm font-extrabold text-slate-800">
+                                Máy bơm của gia đình bao nhiêu Ngựa (HP)?
+                            </label>
+                            <select id="existingHpSelect" class="calc-input w-full rounded-xl border-2 border-sun-400 bg-white px-4 py-3 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sun-500">
+                                <option value="1">1 HP (0.75 kW)</option>
+                                <option value="1.5">1.5 HP (1.1 kW)</option>
+                                <option value="2">2 HP (1.5 kW)</option>
+                                <option value="3">3 HP (2.2 kW)</option>
+                                <option value="5">5 HP (3.7 kW)</option>
+                                <option value="5.5">5.5 HP (4.0 kW)</option>
+                                <option value="7.5" selected>7.5 HP (5.5 kW)</option>
+                                <option value="10">10 HP (7.5 kW)</option>
+                                <option value="15">15 HP (11 kW)</option>
+                                <option value="20">20 HP (15 kW)</option>
+                                <option value="25">25 HP (18.5 kW)</option>
+                                <option value="30">30 HP (22 kW)</option>
+                            </select>
+                            <p class="text-xs text-sun-700 font-medium">
+                                Hệ thống sẽ giữ đúng công suất bơm này để tính dây điện, biến tần và số lượng tấm pin phù hợp.
+                            </p>
+                        </div>
+
+                        <!-- 1A. ĐỘ SÂU & CHIỀU CAO ĐẨY -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="wellDepth" class="block text-sm font-bold text-slate-800 mb-1.5">
+                                    Độ sâu thả bơm (m)
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="wellDepth" value="180" min="0" step="1" class="calc-input w-full rounded-xl border border-slate-300 px-4 py-3 pr-12 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-farm-500 focus:border-farm-500 transition">
+                                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mét</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">Từ mặt đất xuống chỗ đặt bơm</p>
+                            </div>
+
+                            <div>
+                                <label for="hillHeight" class="block text-sm font-bold text-slate-800 mb-1.5">
+                                    Đẩy cao lên đồi/bồn (m)
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="hillHeight" value="15" min="0" step="1" class="calc-input w-full rounded-xl border border-slate-300 px-4 py-3 pr-12 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-farm-500 focus:border-farm-500 transition">
+                                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mét</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">Nếu xả tại miệng giếng nhập 0</p>
+                            </div>
+                        </div>
+
+                        <!-- 1B. LƯỢNG NƯỚC CẦN BƠM MỖI GIỜ (CHẾ ĐỘ TỰ ĐỘNG) -->
+                        <div id="flowInputBox" class="pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="flowRate" class="block text-sm font-bold text-slate-800">
+                                    Lượng nước cần bơm mỗi giờ
+                                </label>
+                                <span class="text-xs font-semibold text-farm-700 bg-farm-50 px-2.5 py-0.5 rounded-lg border border-farm-200">
+                                    1 khối = 1.000 lít
+                                </span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="flowRate" value="5" min="0.5" step="0.5" class="calc-input w-full rounded-xl border border-slate-300 px-4 py-3 pr-20 text-base font-extrabold text-farm-700 focus:outline-none focus:ring-2 focus:ring-farm-500 focus:border-farm-500 transition">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">khối/giờ</span>
+                            </div>
+
+                            <!-- Nút chọn nhanh kiểu tưới -->
+                            <div class="grid grid-cols-3 gap-2 mt-2.5">
+                                <button type="button" data-flow="5" class="flow-preset-btn py-2 px-2 rounded-xl border border-farm-200 bg-farm-50/70 hover:bg-farm-100 text-left transition cursor-pointer">
+                                    <span class="block text-xs font-bold text-farm-800">Tưới nhỏ giọt</span>
+                                    <span class="block text-[11px] text-slate-600">~ 5 khối/h</span>
+                                </button>
+                                <button type="button" data-flow="10" class="flow-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-farm-50 text-left transition cursor-pointer">
+                                    <span class="block text-xs font-bold text-slate-800">Tưới béc phun</span>
+                                    <span class="block text-[11px] text-slate-600">~ 10 khối/h</span>
+                                </button>
+                                <button type="button" data-flow="15" class="flow-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-farm-50 text-left transition cursor-pointer">
+                                    <span class="block text-xs font-bold text-slate-800">Bơm xả tràn</span>
+                                    <span class="block text-[11px] text-slate-600">~ 15 khối/h</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 1C. DÂY ĐIỆN THẢ GIẾNG -->
+                        <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="cableLength" class="block text-sm font-bold text-slate-800 mb-1.5">
+                                    Chiều dài dây điện (m)
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="cableLength" value="200" min="5" step="5" class="calc-input w-full rounded-xl border border-slate-300 px-4 py-3 pr-12 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-farm-500 focus:border-farm-500 transition">
+                                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mét</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">Từ tủ biến tần xuống bơm</p>
+                            </div>
+
+                            <div>
+                                <label for="cableSize" class="block text-sm font-bold text-slate-800 mb-1.5">
+                                    Cỡ dây đồng dự định dùng
+                                </label>
+                                <select id="cableSize" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-farm-500 focus:border-farm-500 transition">
+                                    <option value="2.5">Dây 3x2.5 mm²</option>
+                                    <option value="4" selected>Dây 3x4 mm²</option>
+                                    <option value="6">Dây 3x6 mm²</option>
+                                    <option value="10">Dây 3x10 mm²</option>
+                                    <option value="16">Dây 3x16 mm²</option>
+                                </select>
+                                <p class="text-[11px] text-slate-500 mt-1">Dây càng lớn càng ít hao điện</p>
+                            </div>
+                        </div>
+
+                        <!-- 1D. CÔNG SUẤT 1 TẤM PIN MẶT TRỜI -->
+                        <div class="pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="panelWp" class="block text-sm font-bold text-slate-800">
+                                    Công suất 1 tấm pin mặt trời (W)
+                                </label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" data-wp="535" class="wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-sun-100 text-slate-700 border border-slate-200 transition cursor-pointer">535W</button>
+                                    <button type="button" data-wp="550" class="wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-sun-100 text-slate-700 border border-slate-200 transition cursor-pointer">550W</button>
+                                    <button type="button" data-wp="620" class="wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-sun-100 text-sun-800 border border-sun-300 transition cursor-pointer">620W</button>
+                                </div>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="panelWp" value="620" min="100" step="5" class="calc-input w-full rounded-xl border border-slate-300 px-4 py-3 pr-14 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sun-500 focus:border-sun-500 transition">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Watt</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TẦNG 2: THÔNG SỐ KỸ THUẬT CHUYÊN SÂU (MẶC ĐỊNH ĐÓNG GỌN) -->
+                <!-- ========================================================= -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <button id="toggleAdvancedBtn" type="button" aria-expanded="false" class="w-full px-5 py-4 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between text-left transition cursor-pointer">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-slate-700 text-white flex items-center justify-center text-xs font-bold">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <span class="block text-sm font-bold text-slate-800">Xem / Chỉnh thông số kỹ thuật chuyên sâu</span>
+                                <span class="block text-xs text-slate-500">Đã cài sẵn giá trị chuẩn — Dành cho thợ kỹ thuật</span>
+                            </div>
+                        </div>
+                        <svg id="advancedChevron" class="w-5 h-5 text-slate-500 transform transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Nội dung mở rộng Tầng 2 -->
+                    <div id="advancedPanel" class="hidden p-5 border-t border-slate-200 bg-slate-50/40 space-y-5">
+                        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800">
+                            <strong>Lưu ý cho bà con:</strong> Các số bên dưới đã được tính toán theo tiêu chuẩn chung của bơm hỏa tiễn giếng sâu. Nếu không có catalogue thiết bị, bà con cứ giữ nguyên mặc định.
+                        </div>
+
+                        <!-- Nhóm nhỏ A: Tổn thất cột áp -->
+                        <div>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">A. Bù trừ cột áp đường ống & giếng</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label for="hDynamic" class="block text-xs font-semibold text-slate-700 mb-1">Mực nước tụt (m)</label>
+                                    <input type="number" id="hDynamic" value="15" min="0" step="1" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="lossPercent" class="block text-xs font-semibold text-slate-700 mb-1">Ma sát ống (%)</label>
+                                    <input type="number" id="lossPercent" value="10" min="0" max="50" step="1" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="hReserve" class="block text-xs font-semibold text-slate-700 mb-1">Áp dự phòng (m)</label>
+                                    <input type="number" id="hReserve" value="10" min="0" step="1" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nhóm nhỏ B: Hiệu suất bơm & điện -->
+                        <div class="pt-3 border-t border-slate-200/80">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">B. Thông số động cơ & điện áp</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="pumpEff" class="block text-xs font-semibold text-slate-700 mb-1">Hiệu suất thủy lực bơm (η<sub>bơm</sub>)</label>
+                                    <input type="number" id="pumpEff" value="0.55" min="0.3" max="0.85" step="0.01" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="motorEff" class="block text-xs font-semibold text-slate-700 mb-1">Hiệu suất động cơ (η<sub>động cơ</sub>)</label>
+                                    <input type="number" id="motorEff" value="0.85" min="0.65" max="0.96" step="0.01" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="voltageSystem" class="block text-xs font-semibold text-slate-700 mb-1">Điện áp bơm</label>
+                                    <select id="voltageSystem" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                        <option value="380" selected>3 pha 380V (Chuẩn giếng sâu)</option>
+                                        <option value="220">1 pha 220V (Bơm nhỏ)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="cosPhi" class="block text-xs font-semibold text-slate-700 mb-1">Hệ số công suất (cosφ)</label>
+                                    <input type="number" id="cosPhi" value="0.85" min="0.6" max="1" step="0.01" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nhóm nhỏ C: Điện áp tấm pin & biến tần -->
+                        <div class="pt-3 border-t border-slate-200/80">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">C. Thông số chuỗi pin MPPT & Biến tần</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="panelVoc" class="block text-xs font-semibold text-slate-700 mb-1">Điện áp hở mạch tấm pin V<sub>oc</sub> (V)</label>
+                                    <input type="number" id="panelVoc" value="45.8" min="15" step="0.1" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="panelVmp" class="block text-xs font-semibold text-slate-700 mb-1">Điện áp làm việc tấm pin V<sub>mp</sub> (V)</label>
+                                    <input type="number" id="panelVmp" value="38.2" min="15" step="0.1" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="invVmax" class="block text-xs font-semibold text-slate-700 mb-1">Điện áp tối đa biến tần V<sub>max</sub> (V)</label>
+                                    <input type="number" id="invVmax" value="800" min="200" step="10" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                                <div>
+                                    <label for="pvFactor" class="block text-xs font-semibold text-slate-700 mb-1">Hệ số dư công suất giàn pin</label>
+                                    <input type="number" id="pvFactor" value="1.5" min="1.2" max="2.0" step="0.05" class="calc-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- CỘT PHẢI: KẾT QUẢ DỰ TRÙ VẬT TƯ & KỸ THUẬT                -->
+            <!-- ========================================================= -->
+            <div class="lg:col-span-7 space-y-5 lg:sticky lg:top-24">
+
+                <!-- Tiêu đề & Nút sao chép bảng dự trù -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Bảng dự trù thiết bị cần lắp</h2>
+                        <p class="text-xs text-slate-500">Tự động cập nhật ngay khi thay đổi số liệu bên trái</p>
+                    </div>
+                    <button id="btnCopyMaterial" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-farm-700 hover:bg-farm-800 active:scale-[0.98] text-white shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                        </svg>
+                        Sao chép bảng dự trù vật tư
+                    </button>
+                </div>
+
+                <!-- 4 THẺ KẾT QUẢ CHÍNH TO RÕ DỄ HIỂU -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                    <!-- THẺ 1: MÁY BƠM CẦN DÙNG -->
+                    <div class="bg-white rounded-2xl shadow-sm border-2 border-farm-200 p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-farm-700 bg-farm-50 px-2.5 py-1 rounded-lg">
+                                    1. Máy bơm hỏa tiễn
+                                </span>
+                                <span id="resPumpPhaseTag" class="text-xs font-bold text-slate-500">3 pha 380V</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline gap-2 flex-wrap">
+                                <span id="resPumpStdHp" class="text-3xl sm:text-4xl font-black text-slate-900 tabular-nums">7.5 HP</span>
+                                <span class="text-lg font-extrabold text-farm-700 tabular-nums">(<span id="resPumpStdKw">5.5</span> kW)</span>
+                            </div>
+                            <p id="resPumpFlowSummary" class="text-sm font-semibold text-slate-700 mt-2">
+                                Lưu lượng ước tính: ~5.0 khối/giờ ở độ sâu thực tế 225m
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                            <span>Công suất tính toán lý thuyết:</span>
+                            <strong class="text-slate-700"><span id="resPumpExactHp">7.47</span> HP (<span id="resPumpExactKw">5.57</span> kW)</strong>
+                        </div>
+                    </div>
+
+                    <!-- THẺ 2: BIẾN TẦN BƠM NLMT -->
+                    <div class="bg-white rounded-2xl shadow-sm border-2 border-sun-200 p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sun-700 bg-sun-50 px-2.5 py-1 rounded-lg">
+                                    2. Biến tần bơm NLMT
+                                </span>
+                                <span class="text-xs font-bold text-slate-500">Chuyên dụng NLMT</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline gap-2 flex-wrap">
+                                <span class="text-lg font-bold text-slate-700">Loại</span>
+                                <span id="resInvStdKw" class="text-3xl sm:text-4xl font-black text-sun-600 tabular-nums">7.5 kW</span>
+                                <span id="resInvAltKw" class="text-sm font-bold text-slate-500">(hoặc 11 kW)</span>
+                            </div>
+                            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                                Nên chọn biến tần <strong>lớn hơn bơm 1 cấp</strong> để chịu dòng khởi động tốt, chạy mát máy và bền bỉ nhiều năm.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                            <span>Công suất biến tần tối thiểu:</span>
+                            <strong class="text-slate-700"><span id="resInvMinKw">7.15</span> kW</strong>
+                        </div>
+                    </div>
+
+                    <!-- THẺ 3: GIÀN PIN MẶT TRỜI -->
+                    <div class="bg-gradient-to-br from-farm-800 to-farm-700 text-white rounded-2xl shadow-sm p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sun-300 bg-white/10 px-2.5 py-1 rounded-lg">
+                                    3. Giàn pin mặt trời
+                                </span>
+                                <span class="text-xs font-semibold text-farm-100">Tấm <span id="resPanelWpLabel">620</span>W</span>
+                            </div>
+                            <div class="mt-2 flex items-baseline gap-2 flex-wrap">
+                                <span id="resPanelCount" class="text-3xl sm:text-4xl font-black text-sun-300 tabular-nums">16 tấm</span>
+                                <span class="text-base font-bold text-white tabular-nums">(Tổng <span id="resTotalKwp">9.92</span> kWp)</span>
+                            </div>
+                            <p class="text-xs text-farm-100 mt-2 leading-relaxed">
+                                Lắp dư pin giúp bơm <strong>khởi động sớm từ 7–8h sáng</strong> và vẫn giữ được nước khỏe khi trời râm nhẹ.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/15 text-xs text-farm-100 flex items-center justify-between">
+                            <span>Cách đấu nối gợi ý:</span>
+                            <strong id="resStringShort" class="text-sun-300">1 chuỗi × 16 tấm nối tiếp</strong>
+                        </div>
+                    </div>
+
+                    <!-- THẺ 4: ĐÁNH GIÁ DÂY ĐIỆN THẢ GIẾNG -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                    4. Dây điện thả giếng
+                                </span>
+                                <span class="text-xs font-bold text-slate-500">Dài <span id="resCableLenLbl">200</span>m</span>
+                            </div>
+
+                            <!-- Huy hiệu trạng thái Xanh / Vàng / Đỏ -->
+                            <div id="cableStatusCard" class="mt-2 p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900">
+                                <div class="flex items-start gap-2.5">
+                                    <span id="cableStatusIcon" class="mt-0.5 shrink-0 text-emerald-600">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <p id="cableStatusTitle" class="text-sm font-extrabold">Dây 3x4mm²: Đạt chuẩn, ít hao điện</p>
+                                        <p id="cableStatusDesc" class="text-xs mt-1 opacity-90">Độ hao hụt điện trên dây khoảng 3.3% (nằm trong mức cho phép ≤ 5%).</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                            <span>Cỡ dây tối ưu khuyên dùng:</span>
+                            <strong id="resRecommendedCable" class="text-farm-700">Dây đồng 3x4 mm²</strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- ACCORDION: CHI TIẾT TÍNH TOÁN KỸ THUẬT (DÀNH CHO THỢ)    -->
+                <!-- ========================================================= -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <button id="toggleTechDetailBtn" type="button" aria-expanded="false" class="w-full px-5 py-4 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between text-left transition cursor-pointer">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <span class="block text-sm font-bold text-slate-800">Xem chi tiết tính toán kỹ thuật (Dành cho thợ lắp đặt)</span>
+                                <span class="block text-xs text-slate-500">Tổng cột áp H, dòng điện định mức (A), sụt áp ΔU và điện áp chuỗi MPPT</span>
+                            </div>
+                        </div>
+                        <svg id="techDetailChevron" class="w-5 h-5 text-slate-500 transform transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+
+                    <div id="techDetailPanel" class="hidden p-5 border-t border-slate-200 space-y-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                <p class="text-[11px] font-semibold text-slate-500">Tổng cột áp H</p>
+                                <p class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="techTotalHead">225.0</span> m</p>
+                                <p id="techHeadFormula" class="text-[10px] text-slate-400 mt-0.5">180 + 15 + 20 + 10</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                <p class="text-[11px] font-semibold text-slate-500">Dòng định mức (I)</p>
+                                <p class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="techCurrent">11.7</span> A</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">P<sub>điện</sub> = <span id="techElecKw">6.56</span> kW</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                <p class="text-[11px] font-semibold text-slate-500">Độ sụt áp dây (ΔU)</p>
+                                <p class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="techDeltaU">14.3</span> V</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Tỷ lệ: <span id="techDeltaUPct">3.76</span>%</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                <p class="text-[11px] font-semibold text-slate-500">Điện áp chuỗi pin</p>
+                                <p class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="techVmpStr">573</span> V</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">V<sub>oc</sub> lạnh: <span id="techVocCold">742</span>V / <span id="techVmax">800</span>V</p>
+                            </div>
+                        </div>
+
+                        <div id="techMpptAlert" class="p-3.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            Điện áp chuỗi pin an toàn và nằm trong vùng hoạt động tối ưu của biến tần.
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto py-4 px-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white">
+        Bảng tính hỗ trợ bà con dự trù chi phí và chọn thiết bị đồng bộ. Trước khi mua hàng, nên đối chiếu thêm biểu đồ cột áp - lưu lượng của từng hãng bơm.
+    </footer>
+
+    <!-- TOAST THÔNG BÁO (KHÔNG DÙNG ALERT) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2.5">
+        <svg class="w-5 h-5 text-farm-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toastMsg">Đã sao chép bảng dự trù vật tư!</span>
+    </div>
+
+    <script>
+        // Danh sách dải bơm chuẩn thực tế trên thị trường (HP -> kW)
+        const STANDARD_PUMPS = [
+            { hp: 1, kw: 0.75 },
+            { hp: 1.5, kw: 1.1 },
+            { hp: 2, kw: 1.5 },
+            { hp: 3, kw: 2.2 },
+            { hp: 5, kw: 3.7 },
+            { hp: 5.5, kw: 4.0 },
+            { hp: 7.5, kw: 5.5 },
+            { hp: 10, kw: 7.5 },
+            { hp: 15, kw: 11 },
+            { hp: 20, kw: 15 },
+            { hp: 25, kw: 18.5 },
+            { hp: 30, kw: 22 },
+            { hp: 40, kw: 30 },
+            { hp: 50, kw: 37 }
+        ];
+
+        // Dải công suất biến tần chuẩn (kW)
+        const STANDARD_INVERTERS = [0.75, 1.5, 2.2, 3.7, 4.0, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75];
+
+        // Các cỡ dây đồng phổ biến (mm2)
+        const CABLE_SIZES = [2.5, 4, 6, 10, 16, 25];
+
+        // Mẫu chuẩn: Giếng sâu 200m tưới cà phê
+        const COFFEE_PRESET = {
+            wellDepth: 180,
+            hillHeight: 15,
+            flowRate: 5,
+            cableLength: 200,
+            cableSize: 4,
+            panelWp: 620,
+            existingHpSelect: 7.5,
+            hDynamic: 15,
+            lossPercent: 10,
+            hReserve: 10,
+            pumpEff: 0.55,
+            motorEff: 0.85,
+            voltageSystem: 380,
+            cosPhi: 0.85,
+            panelVoc: 45.8,
+            panelVmp: 38.2,
+            invVmax: 800,
+            pvFactor: 1.5
+        };
+
+        // Trạng thái chế độ tính: 'auto' hoặc 'existing'
+        let calcMode = 'auto';
+        let materialReportText = '';
+        let toastTimeout;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 2800);
+        }
+
+        function getNum(id, fallback = 0) {
+            const val = parseFloat(document.getElementById(id).value);
+            return Number.isFinite(val) ? val : fallback;
+        }
+
+        // Chuyển đổi Tab giữa 2 chế độ
+        function setMode(mode) {
+            calcMode = mode;
+            const tabAuto = document.getElementById('tabAuto');
+            const tabExisting = document.getElementById('tabExisting');
+            const existingPumpBox = document.getElementById('existingPumpBox');
+            const flowInputBox = document.getElementById('flowInputBox');
+
+            if (mode === 'auto') {
+                tabAuto.className = 'py-3 px-3 rounded-xl text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-farm-600 text-white shadow-sm';
+                tabExisting.className = 'py-3 px-3 rounded-xl text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200';
+                existingPumpBox.classList.add('hidden');
+                flowInputBox.classList.remove('hidden');
+            } else {
+                tabExisting.className = 'py-3 px-3 rounded-xl text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-sun-500 text-slate-900 shadow-sm';
+                tabAuto.className = 'py-3 px-3 rounded-xl text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200';
+                existingPumpBox.classList.remove('hidden');
+                flowInputBox.classList.add('hidden');
+            }
+            calculateAll();
+        }
+
+        // Chọn bơm thương mại chuẩn gần nhất >= kw
+        function pickStandardPump(reqKw) {
+            for (const p of STANDARD_PUMPS) {
+                if (p.kw >= reqKw * 0.96) return p;
+            }
+            const last = STANDARD_PUMPS[STANDARD_PUMPS.length - 1];
+            return last;
+        }
+
+        // Chọn biến tần chuẩn >= minKw
+        function pickStandardInverter(minKw) {
+            for (let i = 0; i < STANDARD_INVERTERS.length; i++) {
+                if (STANDARD_INVERTERS[i] >= minKw) {
+                    return {
+                        primary: STANDARD_INVERTERS[i],
+                        next: STANDARD_INVERTERS[i + 1] || null
+                    };
+                }
+            }
+            return { primary: Math.ceil(minKw), next: null };
+        }
+
+        // Hàm tính toán đồng bộ thời gian thực
+        function calculateAll() {
+            try {
+                // 1. Lấy thông số Tầng 1 & Tầng 2
+                const wellDepth = Math.max(0, getNum('wellDepth'));
+                const hillHeight = Math.max(0, getNum('hillHeight'));
+                const flowRateInput = Math.max(0.1, getNum('flowRate', 5));
+                const cableLength = Math.max(0, getNum('cableLength'));
+                const cableSize = Math.max(1, getNum('cableSize', 4));
+                const panelWp = Math.max(50, getNum('panelWp', 620));
+
+                const hDynamic = Math.max(0, getNum('hDynamic', 15));
+                const lossPercent = Math.max(0, getNum('lossPercent', 10));
+                const hReserve = Math.max(0, getNum('hReserve', 10));
+                const pumpEff = Math.min(0.95, Math.max(0.15, getNum('pumpEff', 0.55)));
+                const motorEff = Math.min(0.98, Math.max(0.2, getNum('motorEff', 0.85)));
+                const voltage = getNum('voltageSystem', 380);
+                const cosPhi = Math.min(1, Math.max(0.4, getNum('cosPhi', 0.85)));
+
+                const panelVoc = Math.max(10, getNum('panelVoc', 45.8));
+                const panelVmp = Math.max(10, getNum('panelVmp', 38.2));
+                const invVmax = Math.max(100, getNum('invVmax', 800));
+                const pvFactor = Math.max(1.1, getNum('pvFactor', 1.5));
+
+                // 2. Tính tổng cột áp H (m)
+                const staticHead = wellDepth + hillHeight;
+                const pipeTotal = staticHead;
+                const hLoss = pipeTotal * (lossPercent / 100);
+                const totalHead = Math.max(1, staticHead + hDynamic + hLoss + hReserve);
+
+                // 3. Tính công suất bơm theo 2 chế độ
+                let stdPump, exactPumpKw, exactPumpHp, estimatedFlow;
+
+                if (calcMode === 'auto') {
+                    exactPumpKw = (flowRateInput * totalHead) / (367 * pumpEff);
+                    exactPumpHp = exactPumpKw / 0.746;
+                    stdPump = pickStandardPump(exactPumpKw);
+                    // Ước tính lưu lượng thực tế với bơm chuẩn đã chọn
+                    estimatedFlow = (stdPump.kw * 367 * pumpEff) / totalHead;
+                } else {
+                    const selectedHp = getNum('existingHpSelect', 7.5);
+                    stdPump = STANDARD_PUMPS.find(p => p.hp === selectedHp) || { hp: selectedHp, kw: +(selectedHp * 0.746).toFixed(2) };
+                    exactPumpHp = stdPump.hp;
+                    exactPumpKw = stdPump.kw;
+                    estimatedFlow = (stdPump.kw * 367 * pumpEff) / totalHead;
+                }
+
+                // Công suất điện đầu vào động cơ (kW)
+                const elecKw = stdPump.kw / motorEff;
+
+                // 4. Dòng điện định mức I (A)
+                const is3Phase = voltage === 380;
+                const current = is3Phase
+                    ? (elecKw * 1000) / (Math.sqrt(3) * voltage * cosPhi)
+                    : (elecKw * 1000) / (voltage * cosPhi);
+
+                // 5. Tính sụt áp dây dẫn đồng (rho = 0.0175)
+                const rhoCu = 0.0175;
+                const calcDropPct = (size) => {
+                    const dU = is3Phase
+                        ? Math.sqrt(3) * current * ((rhoCu * cableLength) / size) * cosPhi
+                        : 2 * current * ((rhoCu * cableLength) / size) * cosPhi;
+                    return { dU, pct: (dU / voltage) * 100 };
+                };
+
+                const dropCurrent = calcDropPct(cableSize);
+
+                // Tìm cỡ dây tối ưu (sụt áp <= 5%)
+                let bestCable = CABLE_SIZES[CABLE_SIZES.length - 1];
+                for (const s of CABLE_SIZES) {
+                    if (calcDropPct(s).pct <= 5) {
+                        bestCable = s;
+                        break;
+                    }
+                }
+
+                // 6. Tính biến tần khuyến nghị (tối thiểu 1.25x công suất bơm chuẩn hoặc >= elecKw * 1.15)
+                const minInvKw = Math.max(stdPump.kw * 1.2, elecKw * 1.1);
+                const invChoice = pickStandardInverter(minInvKw);
+
+                // 7. Tính giàn pin mặt trời & chuỗi MPPT
+                const reqPvKwp = elecKw * pvFactor;
+                const panelCount = Math.max(1, Math.ceil((reqPvKwp * 1000) / panelWp));
+                const totalKwp = (panelCount * panelWp) / 1000;
+
+                // Tính cấu hình chuỗi nối tiếp (Series)
+                const maxPanelsInSeries = Math.max(1, Math.floor(invVmax / (panelVoc * 1.08)));
+                let strings = 1;
+                let panelsPerString = panelCount;
+
+                if (panelCount > maxPanelsInSeries) {
+                    strings = Math.ceil(panelCount / maxPanelsInSeries);
+                    panelsPerString = Math.ceil(panelCount / strings);
+                }
+
+                const vmpString = panelsPerString * panelVmp;
+                const vocCold = panelsPerString * panelVoc * 1.08;
+
+                // =====================================================
+                // CẬP NHẬT GIAO DIỆN KẾT QUẢ TẦNG 1 (THÂN THIỆN NÔNG DÂN)
+                // =====================================================
+                document.getElementById('resPumpPhaseTag').textContent = is3Phase ? 'Điện 3 pha 380V' : 'Điện 1 pha 220V';
+                document.getElementById('resPumpStdHp').textContent = `${stdPump.hp} HP`;
+                document.getElementById('resPumpStdKw').textContent = `${stdPump.kw}`;
+                document.getElementById('resPumpFlowSummary').textContent =
+                    `Lưu lượng ước tính: ~${estimatedFlow.toFixed(1)} khối/giờ ở độ sâu thực tế ${totalHead.toFixed(0)}m`;
+                document.getElementById('resPumpExactHp').textContent = exactPumpHp.toFixed(2);
+                document.getElementById('resPumpExactKw').textContent = exactPumpKw.toFixed(2);
+
+                // Biến tần
+                document.getElementById('resInvStdKw').textContent = `${invChoice.primary} kW`;
+                document.getElementById('resInvAltKw').textContent = invChoice.next ? `(hoặc ${invChoice.next} kW)` : '';
+                document.getElementById('resInvMinKw').textContent = minInvKw.toFixed(2);
+
+                // Giàn pin
+                document.getElementById('resPanelWpLabel').textContent = panelWp;
+                document.getElementById('resPanelCount').textContent = `${panelCount} tấm`;
+                document.getElementById('resTotalKwp').textContent = totalKwp.toFixed(2);
+                document.getElementById('resStringShort').textContent = strings === 1
+                    ? `1 chuỗi × ${panelsPerString} tấm nối tiếp`
+                    : `${strings} chuỗi song song × ${panelsPerString} tấm`;
+
+                // Dây điện thả giếng (Huy hiệu Xanh / Vàng / Đỏ)
+                document.getElementById('resCableLenLbl').textContent = cableLength;
+                const cablePrefix = is3Phase ? '3x' : '2x';
+                document.getElementById('resRecommendedCable').textContent = `Dây đồng ${cablePrefix}${bestCable} mm²`;
+
+                const statusCard = document.getElementById('cableStatusCard');
+                const statusIcon = document.getElementById('cableStatusIcon');
+                const statusTitle = document.getElementById('cableStatusTitle');
+                const statusDesc = document.getElementById('cableStatusDesc');
+                let cableReportNote = '';
+
+                if (dropCurrent.pct <= 3.5) {
+                    cableReportNote = `Dây ${cablePrefix}${cableSize}mm²: Rất tốt, hao điện thấp (${dropCurrent.pct.toFixed(1)}%)`;
+                    statusCard.className = 'mt-2 p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900';
+                    statusIcon.className = 'mt-0.5 shrink-0 text-emerald-600';
+                    statusIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                    statusTitle.textContent = `Dây ${cablePrefix}${cableSize}mm²: Đạt chuẩn, ít hao điện`;
+                    statusDesc.textContent = `Độ hao hụt điện trên dây chỉ khoảng ${dropCurrent.pct.toFixed(1)}% (rất khỏe máy, đạt chuẩn ≤ 5%).`;
+                } else if (dropCurrent.pct <= 5.0) {
+                    cableReportNote = `Dây ${cablePrefix}${cableSize}mm²: Đạt mức cho phép (${dropCurrent.pct.toFixed(1)}%)`;
+                    statusCard.className = 'mt-2 p-3.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900';
+                    statusIcon.className = 'mt-0.5 shrink-0 text-amber-600';
+                    statusIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+                    statusTitle.textContent = `Dây ${cablePrefix}${cableSize}mm²: Dùng được (hao ${dropCurrent.pct.toFixed(1)}%)`;
+                    statusDesc.textContent = `Nằm sát ngưỡng 5%. Nếu có điều kiện nâng lên dây ${cablePrefix}${bestCable === cableSize ? (CABLE_SIZES[CABLE_SIZES.indexOf(cableSize) + 1] || cableSize) : bestCable}mm² thì bơm chạy càng mát hơn.`;
+                } else {
+                    cableReportNote = `Cảnh báo dây ${cablePrefix}${cableSize}mm² hơi nhỏ (hao ${dropCurrent.pct.toFixed(1)}%), nên tăng lên ${cablePrefix}${bestCable}mm²`;
+                    statusCard.className = 'mt-2 p-3.5 rounded-xl border bg-rose-50 border-rose-200 text-rose-900';
+                    statusIcon.className = 'mt-0.5 shrink-0 text-rose-600';
+                    statusIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                    statusTitle.textContent = `Cảnh báo: Dây ${cablePrefix}${cableSize}mm² hơi nhỏ!`;
+                    statusDesc.textContent = `Hao hụt điện tới ${dropCurrent.pct.toFixed(1)}% (> 5%) dễ làm yếu bơm và nóng dây. Nên tăng lên dây ${cablePrefix}${bestCable}mm².`;
+                }
+
+                // =====================================================
+                // CẬP NHẬT ACCORDION KỸ THUẬT (DÀNH CHO THỢ LẮP ĐẶT)
+                // =====================================================
+                document.getElementById('techTotalHead').textContent = totalHead.toFixed(1);
+                document.getElementById('techHeadFormula').textContent = `${staticHead} + ${hDynamic} + ${hLoss.toFixed(0)} + ${hReserve}`;
+                document.getElementById('techCurrent').textContent = current.toFixed(1);
+                document.getElementById('techElecKw').textContent = elecKw.toFixed(2);
+                document.getElementById('techDeltaU').textContent = dropCurrent.dU.toFixed(1);
+                document.getElementById('techDeltaUPct').textContent = dropCurrent.pct.toFixed(2);
+                document.getElementById('techVmpStr').textContent = vmpString.toFixed(0);
+                document.getElementById('techVocCold').textContent = vocCold.toFixed(0);
+                document.getElementById('techVmax').textContent = invVmax;
+
+                const mpptAlert = document.getElementById('techMpptAlert');
+                if (vocCold > invVmax) {
+                    mpptAlert.className = 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+                    mpptAlert.textContent = `Cảnh báo kỹ thuật: Điện áp hở mạch mùa lạnh (${vocCold.toFixed(1)}V) vượt quá Vmax (${invVmax}V) của biến tần. Cần chia thành nhiều chuỗi song song.`;
+                } else {
+                    mpptAlert.className = 'p-3.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+                    mpptAlert.textContent = `Đấu nối ${strings} chuỗi × ${panelsPerString} tấm: Điện áp làm việc Vmp = ${vmpString.toFixed(1)}V, điện áp hở mạch trời lạnh Voc(+8%) = ${vocCold.toFixed(1)}V (an toàn dưới ngưỡng ${invVmax}V).`;
+                }
+
+                // =====================================================
+                // TẠO BẢNG DỰ TRÙ VẬT TƯ ĐỂ SAO CHÉP GỬI THỢ / CỬA HÀNG
+                // =====================================================
+                materialReportText = [
+                    '=== BẢNG DỰ TRÙ VẬT TƯ BƠM NĂNG LƯỢNG MẶT TRỜI ===',
+                    `1. Thông số thực tế: Độ sâu thả bơm ${wellDepth}m, đẩy cao ${hillHeight}m (Tổng cột áp tính toán ${totalHead.toFixed(0)}m).`,
+                    `2. Máy bơm hỏa tiễn: Loại ${stdPump.hp} HP (${stdPump.kw} kW) - ${is3Phase ? '3 pha 380V' : '1 pha 220V'} (Lưu lượng ~${estimatedFlow.toFixed(1)} khối/giờ).`,
+                    `3. Biến tần bơm NLMT: Công suất ${invChoice.primary} kW${invChoice.next ? ' (hoặc ' + invChoice.next + ' kW)' : ''} - ${is3Phase ? '3 pha 380V' : '1 pha 220V'}.`,
+                    `4. Tấm pin mặt trời: ${panelCount} tấm loại ${panelWp}W (Tổng công suất ${totalKwp.toFixed(2)} kWp | Đấu ${strings} chuỗi × ${panelsPerString} tấm).`,
+                    `5. Dây cáp đồng thả giếng: Dài ${cableLength}m — ${cableReportNote}.`,
+                    `6. Thông số thợ tham khảo: I = ${current.toFixed(1)}A | Vmp chuỗi = ${vmpString.toFixed(0)}V | Voc lạnh = ${vocCold.toFixed(0)}V.`
+                ].join('\n');
+
+            } catch (err) {
+                console.error('Lỗi tính toán:', err);
+            }
+        }
+
+        // Sự kiện mở/đóng Tầng 2 (Thông số chuyên sâu)
+        document.getElementById('toggleAdvancedBtn').addEventListener('click', () => {
+            const panel = document.getElementById('advancedPanel');
+            const chevron = document.getElementById('advancedChevron');
+            const isHidden = panel.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180', !isHidden);
+        });
+
+        // Sự kiện mở/đóng Chi tiết kỹ thuật (Dành cho thợ)
+        document.getElementById('toggleTechDetailBtn').addEventListener('click', () => {
+            const panel = document.getElementById('techDetailPanel');
+            const chevron = document.getElementById('techDetailChevron');
+            const isHidden = panel.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180', !isHidden);
+        });
+
+        // Chuyển Tab chế độ
+        document.getElementById('tabAuto').addEventListener('click', () => setMode('auto'));
+        document.getElementById('tabExisting').addEventListener('click', () => setMode('existing'));
+
+        // Nút chọn nhanh lưu lượng tưới
+        document.querySelectorAll('.flow-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('flowRate').value = btn.dataset.flow;
+                document.querySelectorAll('.flow-preset-btn').forEach(b => {
+                    b.className = 'flow-preset-btn py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-farm-50 text-left transition cursor-pointer';
+                });
+                btn.className = 'flow-preset-btn py-2 px-2 rounded-xl border border-farm-300 bg-farm-50 text-left transition cursor-pointer';
+                calculateAll();
+            });
+        });
+
+        // Nút chọn nhanh công suất tấm pin
+        document.querySelectorAll('.wp-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('panelWp').value = btn.dataset.wp;
+                document.querySelectorAll('.wp-preset-btn').forEach(b => {
+                    b.className = 'wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-sun-100 text-slate-700 border border-slate-200 transition cursor-pointer';
+                });
+                btn.className = 'wp-preset-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-sun-100 text-sun-800 border border-sun-300 transition cursor-pointer';
+                calculateAll();
+            });
+        });
+
+        // Áp dụng bộ thông số
+        function applyPreset(data) {
+            Object.keys(data).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.value = data[key];
+            });
+            setMode('auto');
+            calculateAll();
+        }
+
+        // Ví dụ: Giếng sâu 200m tưới cà phê
+        document.getElementById('btnPresetCoffee').addEventListener('click', () => {
+            applyPreset(COFFEE_PRESET);
+            showToast('Đã điền ví dụ: Giếng sâu 200m tưới cà phê!');
+        });
+
+        // Đặt lại mặc định
+        document.getElementById('btnReset').addEventListener('click', () => {
+            applyPreset(COFFEE_PRESET);
+            showToast('Đã đặt lại số liệu ban đầu!');
+        });
+
+        // Sao chép bảng dự trù vật tư (tương thích iFrame)
+        document.getElementById('btnCopyMaterial').addEventListener('click', () => {
+            const textarea = document.createElement('textarea');
+            textarea.value = materialReportText;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'absolute';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép bảng dự trù vật tư để gửi cho thợ!');
+            } catch (e) {
+                showToast('Không thể sao chép tự động, vui lòng thử lại.');
+            }
+            document.body.removeChild(textarea);
+        });
+
+        // Lắng nghe thay đổi mọi ô nhập liệu theo thời gian thực
+        document.querySelectorAll('.calc-input').forEach(el => {
+            el.addEventListener('input', calculateAll);
+            el.addEventListener('change', calculateAll);
+        });
+
+        // Chạy tính toán ngay khi tải trang
+        window.addEventListener('DOMContentLoaded', calculateAll);
+    </script>
+</body>
+</html>
